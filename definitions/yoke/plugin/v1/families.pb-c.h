@@ -19,6 +19,8 @@ typedef struct Yoke__Plugin__V1__SessionMessage Yoke__Plugin__V1__SessionMessage
 typedef struct Yoke__Plugin__V1__SessionMessage__Open Yoke__Plugin__V1__SessionMessage__Open;
 typedef struct Yoke__Plugin__V1__SessionMessage__Close Yoke__Plugin__V1__SessionMessage__Close;
 typedef struct Yoke__Plugin__V1__SessionMessage__Revoked Yoke__Plugin__V1__SessionMessage__Revoked;
+typedef struct Yoke__Plugin__V1__SessionMessage__StreamOffer Yoke__Plugin__V1__SessionMessage__StreamOffer;
+typedef struct Yoke__Plugin__V1__SessionMessage__StreamWithdraw Yoke__Plugin__V1__SessionMessage__StreamWithdraw;
 typedef struct Yoke__Plugin__V1__Control Yoke__Plugin__V1__Control;
 typedef struct Yoke__Plugin__V1__Control__Command Yoke__Plugin__V1__Control__Command;
 typedef struct Yoke__Plugin__V1__Control__Activate Yoke__Plugin__V1__Control__Activate;
@@ -110,11 +112,45 @@ struct  Yoke__Plugin__V1__SessionMessage__Revoked
     , YOKE__PLUGIN__V1__SESSION_MESSAGE__REVOKED__CAUSE__CAUSE_UNSPECIFIED, (char *)protobuf_c_empty_string }
 
 
+/*
+ * From the unit: a member of a family it declared, named <family>.<key>, may now be started. Creates no
+ * transport. The key is [a-z0-9-], 1 to 32 bytes. max_frame, where not zero, lowers the family's for
+ * this member; label, where not empty, replaces the family's: a media type the Core never reads.
+ */
+struct  Yoke__Plugin__V1__SessionMessage__StreamOffer
+{
+  ProtobufCMessage base;
+  char *family;
+  char *key;
+  uint64_t max_frame;
+  char *label;
+};
+#define YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_OFFER__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&yoke__plugin__v1__session_message__stream_offer__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, 0, (char *)protobuf_c_empty_string }
+
+
+/*
+ * From the unit: the member no longer exists. Stopped if it flows; its deliveries end.
+ */
+struct  Yoke__Plugin__V1__SessionMessage__StreamWithdraw
+{
+  ProtobufCMessage base;
+  char *family;
+  char *key;
+};
+#define YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_WITHDRAW__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&yoke__plugin__v1__session_message__stream_withdraw__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
 typedef enum {
   YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND__NOT_SET = 0,
   YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_OPEN = 1,
   YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_CLOSE = 2,
-  YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_REVOKED = 3
+  YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_REVOKED = 3,
+  YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_OFFER = 4,
+  YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_WITHDRAW = 5
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND__CASE)
 } Yoke__Plugin__V1__SessionMessage__KindCase;
 
@@ -126,6 +162,8 @@ struct  Yoke__Plugin__V1__SessionMessage
     Yoke__Plugin__V1__SessionMessage__Open *open;
     Yoke__Plugin__V1__SessionMessage__Close *close;
     Yoke__Plugin__V1__SessionMessage__Revoked *revoked;
+    Yoke__Plugin__V1__SessionMessage__StreamOffer *stream_offer;
+    Yoke__Plugin__V1__SessionMessage__StreamWithdraw *stream_withdraw;
   };
 };
 #define YOKE__PLUGIN__V1__SESSION_MESSAGE__INIT \
@@ -384,6 +422,12 @@ void   yoke__plugin__v1__session_message__close__init
 /* Yoke__Plugin__V1__SessionMessage__Revoked methods */
 void   yoke__plugin__v1__session_message__revoked__init
                      (Yoke__Plugin__V1__SessionMessage__Revoked         *message);
+/* Yoke__Plugin__V1__SessionMessage__StreamOffer methods */
+void   yoke__plugin__v1__session_message__stream_offer__init
+                     (Yoke__Plugin__V1__SessionMessage__StreamOffer         *message);
+/* Yoke__Plugin__V1__SessionMessage__StreamWithdraw methods */
+void   yoke__plugin__v1__session_message__stream_withdraw__init
+                     (Yoke__Plugin__V1__SessionMessage__StreamWithdraw         *message);
 /* Yoke__Plugin__V1__SessionMessage methods */
 void   yoke__plugin__v1__session_message__init
                      (Yoke__Plugin__V1__SessionMessage         *message);
@@ -568,6 +612,12 @@ typedef void (*Yoke__Plugin__V1__SessionMessage__Close_Closure)
 typedef void (*Yoke__Plugin__V1__SessionMessage__Revoked_Closure)
                  (const Yoke__Plugin__V1__SessionMessage__Revoked *message,
                   void *closure_data);
+typedef void (*Yoke__Plugin__V1__SessionMessage__StreamOffer_Closure)
+                 (const Yoke__Plugin__V1__SessionMessage__StreamOffer *message,
+                  void *closure_data);
+typedef void (*Yoke__Plugin__V1__SessionMessage__StreamWithdraw_Closure)
+                 (const Yoke__Plugin__V1__SessionMessage__StreamWithdraw *message,
+                  void *closure_data);
 typedef void (*Yoke__Plugin__V1__SessionMessage_Closure)
                  (const Yoke__Plugin__V1__SessionMessage *message,
                   void *closure_data);
@@ -624,6 +674,8 @@ extern const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__open_
 extern const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__close__descriptor;
 extern const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__revoked__descriptor;
 extern const ProtobufCEnumDescriptor    yoke__plugin__v1__session_message__revoked__cause__descriptor;
+extern const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__stream_offer__descriptor;
+extern const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__stream_withdraw__descriptor;
 extern const ProtobufCMessageDescriptor yoke__plugin__v1__control__descriptor;
 extern const ProtobufCMessageDescriptor yoke__plugin__v1__control__command__descriptor;
 extern const ProtobufCMessageDescriptor yoke__plugin__v1__control__activate__descriptor;

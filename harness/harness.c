@@ -68,6 +68,8 @@ static bool named(const char *feature) {
    not name is left out, because a Core of an earlier release refuses a Manifest key it does not know. */
 const yoke_declaration *harness_declaration(void) {
     static yoke_declaration d;
+    static yoke_stream with_family[5];
+    static yoke_capability with_family_capabilities[8];
     bool large = named("max_frame"), rewriting = named("rewrites");
     d = (yoke_declaration){
         .id = "com.yoke.conformance.c",
@@ -79,6 +81,25 @@ const yoke_declaration *harness_declaration(void) {
         .capabilities = large ? capabilities_large : capabilities,
         .rewrites = rewriting ? rewrites : NULL,
     };
+    /* With `families`, a family of two members that stops when nobody receives it. */
+    if (named("families")) {
+        size_t n = 0;
+        for (const yoke_stream *s = d.streams; s->id; s++) {
+            with_family[n++] = *s;
+        }
+        with_family[n++] = (yoke_stream){.id = "conformance.fam", .family = true, .instances = 2,
+                                         .stops_unwatched = true};
+        with_family[n] = (yoke_stream){0};
+        n = 0;
+        for (const yoke_capability *c = d.capabilities; c->name; c++) {
+            with_family_capabilities[n++] = *c;
+        }
+        with_family_capabilities[n++] = (yoke_capability){
+            .name = "stream.fam.publish", .governs = {YOKE_GOVERNS_STREAM, "conformance.fam", NULL}};
+        with_family_capabilities[n] = (yoke_capability){0};
+        d.streams = with_family;
+        d.capabilities = with_family_capabilities;
+    }
     return &d;
 }
 
@@ -293,8 +314,8 @@ static void act(harness *h, const char *verb, json_object *args, yoke_getenv get
         json_object_object_add(result, "value", value);
         return;
     }
-    static const char *const acts[] = {"close", "emit",   "emit-sized", "report-health", "report",
-                                       "ack",   "answer", "fail",       "rewrite",       NULL};
+    static const char *const acts[] = {"close", "emit",    "emit-sized", "report-health", "report", "ack",
+                                       "answer", "fail", "rewrite",   "offer",         "withdraw", NULL};
     bool known = false;
     for (size_t i = 0; acts[i]; i++) {
         known = known || strcmp(verb, acts[i]) == 0;
@@ -357,6 +378,18 @@ static void act(harness *h, const char *verb, json_object *args, yoke_getenv get
             json_object_object_add(result, "value", value);
             return;
         }
+    } else if (strcmp(verb, "offer") == 0) {
+        /* A member of a family, with the largest frame and the label the suite names, if it names them. */
+        json_object *m;
+        yoke_offer_terms terms = {
+            .max_frame = json_object_object_get_ex(args, "max_frame", &m)
+                             ? (unsigned long long)json_object_get_int64(m)
+                             : 0,
+            .label = arg(args, "label"),
+        };
+        rc = yoke_offer(h->unit, arg(args, "family"), arg(args, "key"), &terms, NULL, &err);
+    } else if (strcmp(verb, "withdraw") == 0) {
+        rc = yoke_withdraw(h->unit, arg(args, "family"), arg(args, "key"), &err);
     } else if (strcmp(verb, "fail") == 0) {
         /* A question or a command the Core sent, failed with a code and a message, correlated to it. */
         rc = yoke_fail(h->unit, arg(args, "about"), arg(args, "code"), arg(args, "message"), &err);

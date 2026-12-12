@@ -7,7 +7,7 @@
 #endif
 
 #include "yoke/plugin/v1/codes.pb-c.h"
-static const ProtobufCEnumValue yoke__plugin__v1__code__enum_values_by_number[24] =
+static const ProtobufCEnumValue yoke__plugin__v1__code__enum_values_by_number[30] =
 {
   { "CODE_UNSPECIFIED", "YOKE__PLUGIN__V1__CODE__CODE_UNSPECIFIED", 0 },
   { "CODE_ADMISSION_STRUCTURAL_MALFORMED", "YOKE__PLUGIN__V1__CODE__CODE_ADMISSION_STRUCTURAL_MALFORMED", 1 },
@@ -33,11 +33,17 @@ static const ProtobufCEnumValue yoke__plugin__v1__code__enum_values_by_number[24
   { "CODE_STREAM_INACTIVE", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_INACTIVE", 21 },
   { "CODE_COMMAND_UNKNOWN", "YOKE__PLUGIN__V1__CODE__CODE_COMMAND_UNKNOWN", 22 },
   { "CODE_QUERY_UNKNOWN", "YOKE__PLUGIN__V1__CODE__CODE_QUERY_UNKNOWN", 23 },
+  { "CODE_STREAM_MEMBER_KEY", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_KEY", 24 },
+  { "CODE_STREAM_MEMBER_OFFERED", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_OFFERED", 25 },
+  { "CODE_STREAM_MEMBER_UNKNOWN", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_UNKNOWN", 26 },
+  { "CODE_STREAM_MEMBER_MAX_FRAME", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_MAX_FRAME", 27 },
+  { "CODE_STREAM_MEMBER_LABEL", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_LABEL", 28 },
+  { "CODE_STREAM_FAMILY_FULL", "YOKE__PLUGIN__V1__CODE__CODE_STREAM_FAMILY_FULL", 29 },
 };
 static const ProtobufCIntRange yoke__plugin__v1__code__value_ranges[] = {
-{0, 0},{0, 24}
+{0, 0},{0, 30}
 };
-static const ProtobufCEnumValueIndex yoke__plugin__v1__code__enum_values_by_name[24] =
+static const ProtobufCEnumValueIndex yoke__plugin__v1__code__enum_values_by_name[30] =
 {
   { "CODE_ADMISSION_AUTH_CONSUMED", 7 },
   { "CODE_ADMISSION_AUTH_EXPIRED", 6 },
@@ -61,7 +67,13 @@ static const ProtobufCEnumValueIndex yoke__plugin__v1__code__enum_values_by_name
   { "CODE_SESSION_MESSAGE_MALFORMED", 14 },
   { "CODE_SESSION_REVOKED", 13 },
   { "CODE_SESSION_UNKNOWN", 12 },
+  { "CODE_STREAM_FAMILY_FULL", 29 },
   { "CODE_STREAM_INACTIVE", 21 },
+  { "CODE_STREAM_MEMBER_KEY", 24 },
+  { "CODE_STREAM_MEMBER_LABEL", 28 },
+  { "CODE_STREAM_MEMBER_MAX_FRAME", 27 },
+  { "CODE_STREAM_MEMBER_OFFERED", 25 },
+  { "CODE_STREAM_MEMBER_UNKNOWN", 26 },
   { "CODE_UNSPECIFIED", 0 },
 };
 const ProtobufCEnumDescriptor yoke__plugin__v1__code__descriptor =
@@ -71,9 +83,9 @@ const ProtobufCEnumDescriptor yoke__plugin__v1__code__descriptor =
   "Code",
   "Yoke__Plugin__V1__Code",
   "yoke.plugin.v1",
-  24,
+  30,
   yoke__plugin__v1__code__enum_values_by_number,
-  24,
+  30,
   yoke__plugin__v1__code__enum_values_by_name,
   1,
   yoke__plugin__v1__code__value_ranges,

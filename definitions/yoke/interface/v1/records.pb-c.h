@@ -22,6 +22,7 @@ typedef struct Yoke__Interface__V1__UnitRecord Yoke__Interface__V1__UnitRecord;
 typedef struct Yoke__Interface__V1__UnitRecord__Declared Yoke__Interface__V1__UnitRecord__Declared;
 typedef struct Yoke__Interface__V1__UnitRecord__Observed Yoke__Interface__V1__UnitRecord__Observed;
 typedef struct Yoke__Interface__V1__UnitRecord__Addressed Yoke__Interface__V1__UnitRecord__Addressed;
+typedef struct Yoke__Interface__V1__OfferedStream Yoke__Interface__V1__OfferedStream;
 typedef struct Yoke__Interface__V1__Condition Yoke__Interface__V1__Condition;
 typedef struct Yoke__Interface__V1__ChannelRecord Yoke__Interface__V1__ChannelRecord;
 typedef struct Yoke__Interface__V1__ChannelRecord__Declared Yoke__Interface__V1__ChannelRecord__Declared;
@@ -102,10 +103,15 @@ struct  Yoke__Interface__V1__UnitRecord__Observed
    */
   size_t n_streams;
   char **streams;
+  /*
+   * The members of its families currently offered.
+   */
+  size_t n_offered;
+  Yoke__Interface__V1__OfferedStream **offered;
 };
 #define YOKE__INTERFACE__V1__UNIT_RECORD__OBSERVED__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&yoke__interface__v1__unit_record__observed__descriptor) \
-    , (char *)protobuf_c_empty_string, 0, NULL, NULL, 0,NULL }
+    , (char *)protobuf_c_empty_string, 0, NULL, NULL, 0,NULL, 0,NULL }
 
 
 /*
@@ -136,6 +142,22 @@ struct  Yoke__Interface__V1__UnitRecord
 #define YOKE__INTERFACE__V1__UNIT_RECORD__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&yoke__interface__v1__unit_record__descriptor) \
     , NULL, NULL, NULL }
+
+
+/*
+ * A member of a family a unit offered: <family>.<key>, its family, and its label where it has one — a
+ * media type the Core carries and never reads.
+ */
+struct  Yoke__Interface__V1__OfferedStream
+{
+  ProtobufCMessage base;
+  char *stream;
+  char *family;
+  char *label;
+};
+#define YOKE__INTERFACE__V1__OFFERED_STREAM__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&yoke__interface__v1__offered_stream__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
 
 
 /*
@@ -312,6 +334,25 @@ Yoke__Interface__V1__UnitRecord *
 void   yoke__interface__v1__unit_record__free_unpacked
                      (Yoke__Interface__V1__UnitRecord *message,
                       ProtobufCAllocator *allocator);
+/* Yoke__Interface__V1__OfferedStream methods */
+void   yoke__interface__v1__offered_stream__init
+                     (Yoke__Interface__V1__OfferedStream         *message);
+size_t yoke__interface__v1__offered_stream__get_packed_size
+                     (const Yoke__Interface__V1__OfferedStream   *message);
+size_t yoke__interface__v1__offered_stream__pack
+                     (const Yoke__Interface__V1__OfferedStream   *message,
+                      uint8_t             *out);
+size_t yoke__interface__v1__offered_stream__pack_to_buffer
+                     (const Yoke__Interface__V1__OfferedStream   *message,
+                      ProtobufCBuffer     *buffer);
+Yoke__Interface__V1__OfferedStream *
+       yoke__interface__v1__offered_stream__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   yoke__interface__v1__offered_stream__free_unpacked
+                     (Yoke__Interface__V1__OfferedStream *message,
+                      ProtobufCAllocator *allocator);
 /* Yoke__Interface__V1__Condition methods */
 void   yoke__interface__v1__condition__init
                      (Yoke__Interface__V1__Condition         *message);
@@ -414,6 +455,9 @@ typedef void (*Yoke__Interface__V1__UnitRecord__Addressed_Closure)
 typedef void (*Yoke__Interface__V1__UnitRecord_Closure)
                  (const Yoke__Interface__V1__UnitRecord *message,
                   void *closure_data);
+typedef void (*Yoke__Interface__V1__OfferedStream_Closure)
+                 (const Yoke__Interface__V1__OfferedStream *message,
+                  void *closure_data);
 typedef void (*Yoke__Interface__V1__Condition_Closure)
                  (const Yoke__Interface__V1__Condition *message,
                   void *closure_data);
@@ -444,6 +488,7 @@ extern const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__descri
 extern const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__declared__descriptor;
 extern const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__observed__descriptor;
 extern const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__addressed__descriptor;
+extern const ProtobufCMessageDescriptor yoke__interface__v1__offered_stream__descriptor;
 extern const ProtobufCMessageDescriptor yoke__interface__v1__condition__descriptor;
 extern const ProtobufCMessageDescriptor yoke__interface__v1__channel_record__descriptor;
 extern const ProtobufCMessageDescriptor yoke__interface__v1__channel_record__declared__descriptor;

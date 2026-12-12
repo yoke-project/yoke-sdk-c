@@ -86,10 +86,15 @@ struct  Yoke__Plugin__V1__RegisterRequest
    */
   size_t n_transports;
   Yoke__Plugin__V1__Control__Activate__Transport *transports;
+  /*
+   * Whether this library offers families of streams: offers and withdraws their members. A Manifest
+   * declaring a family is refused at the consistency stage for a library that does not.
+   */
+  protobuf_c_boolean families;
 };
 #define YOKE__PLUGIN__V1__REGISTER_REQUEST__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&yoke__plugin__v1__register_request__descriptor) \
-    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, 0, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, NULL, 0,NULL }
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, 0, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, NULL, 0,NULL, 0 }
 
 
 /*

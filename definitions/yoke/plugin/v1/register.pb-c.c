@@ -187,7 +187,7 @@ void   yoke__plugin__v1__heartbeat_terms__free_unpacked
   assert(message->base.descriptor == &yoke__plugin__v1__heartbeat_terms__descriptor);
   protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
 }
-static const ProtobufCFieldDescriptor yoke__plugin__v1__register_request__field_descriptors[9] =
+static const ProtobufCFieldDescriptor yoke__plugin__v1__register_request__field_descriptors[10] =
 {
   {
     "plugin",
@@ -297,10 +297,23 @@ static const ProtobufCFieldDescriptor yoke__plugin__v1__register_request__field_
     0 | PROTOBUF_C_FIELD_FLAG_PACKED,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "families",
+    10,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_BOOL,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__RegisterRequest, families),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned yoke__plugin__v1__register_request__field_indices_by_name[] = {
   4,   /* field[4] = artifact_version */
   7,   /* field[7] = declared */
+  9,   /* field[9] = families */
   5,   /* field[5] = language */
   0,   /* field[0] = plugin */
   3,   /* field[3] = protocol */
@@ -312,7 +325,7 @@ static const unsigned yoke__plugin__v1__register_request__field_indices_by_name[
 static const ProtobufCIntRange yoke__plugin__v1__register_request__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 9 }
+  { 0, 10 }
 };
 const ProtobufCMessageDescriptor yoke__plugin__v1__register_request__descriptor =
 {
@@ -322,7 +335,7 @@ const ProtobufCMessageDescriptor yoke__plugin__v1__register_request__descriptor 
   "Yoke__Plugin__V1__RegisterRequest",
   "yoke.plugin.v1",
   sizeof(Yoke__Plugin__V1__RegisterRequest),
-  9,
+  10,
   yoke__plugin__v1__register_request__field_descriptors,
   yoke__plugin__v1__register_request__field_indices_by_name,
   1,  yoke__plugin__v1__register_request__number_ranges,

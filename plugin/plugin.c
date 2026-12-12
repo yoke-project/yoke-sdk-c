@@ -64,8 +64,30 @@ typedef struct flow {
     struct flow *link;
 } flow;
 
+/* A family the declaration names, kept for checking an offer. */
+typedef struct family_decl {
+    char *id;
+    unsigned instances;
+    unsigned long long max_frame;
+    char *label;
+} family_decl;
+
+/* A member offered and not withdrawn. */
+typedef struct member {
+    yoke_offered offered;
+    struct member *next;
+} member;
+
+#define KEY_WIDTH 16
+#define LABEL_CEILING 64
+#define DEFAULT_INSTANCES 8
+#define DEFAULT_MAX_FRAME (1ULL << 20)
+
 struct yoke_unit {
     yoke_admission admission;
+    family_decl *families;
+    size_t n_families;
+    member *offered; /* by name; under mu */
     grpc_channel *channel;
     grpc_completion_queue *cq;
     grpc_call *call;
@@ -186,6 +208,20 @@ char *yoke_manifest(const yoke_declaration *d) {
             }
             if (s->max_frame > 0) {
                 fprintf(out, "    max_frame: %llu\n", s->max_frame);
+            }
+            if (s->family) {
+                fputs("    family: true\n", out);
+            }
+            if (s->instances > 0) {
+                fprintf(out, "    instances: %u\n", s->instances);
+            }
+            if (s->label != NULL && s->label[0] != '\0') {
+                fputs("    label: ", out);
+                quoted(out, s->label);
+                fputc('\n', out);
+            }
+            if (s->stops_unwatched) {
+                fputs("    stops_unwatched: true\n", out);
             }
         }
     }
@@ -741,6 +777,227 @@ static void acknowledge(yoke_unit *u, const char *to, Yoke__Plugin__V1__Ack__Out
     send_envelope(u, to, &e, NULL);
 }
 
+/* ---- a family's members ---- */
+
+void yoke_offered_clear(yoke_offered *o) {
+    if (o == NULL) {
+        return;
+    }
+    free(o->stream);
+    free(o->family);
+    free(o->key);
+    free(o->label);
+    memset(o, 0, sizeof *o);
+}
+
+static void offered_copy(yoke_offered *to, const yoke_offered *from) {
+    *to = (yoke_offered){.stream = strdup(from->stream),
+                         .family = strdup(from->family),
+                         .key = strdup(from->key),
+                         .max_frame = from->max_frame,
+                         .label = strdup(from->label)};
+}
+
+static bool key_ok(const char *key) {
+    size_t n = strlen(key);
+    if (n < 1 || n > KEY_WIDTH) {
+        return false;
+    }
+    for (const char *c = key; *c != '\0'; c++) {
+        if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '-')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool label_ok(const char *label) {
+    if (strlen(label) > LABEL_CEILING) {
+        return false;
+    }
+    for (const unsigned char *c = (const unsigned char *)label; *c != '\0'; c++) {
+        if (*c < 0x20 || *c > 0x7e) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool granted_stream(const yoke_unit *u, const char *id) {
+    for (char **s = u->admission.granted.streams; s != NULL && *s != NULL; s++) {
+        if (strcmp(*s, id) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static int send_session(yoke_unit *u, Yoke__Plugin__V1__SessionMessage *session, yoke_error *err) {
+    Yoke__Plugin__V1__Envelope e = YOKE__PLUGIN__V1__ENVELOPE__INIT;
+    e.payload_case = YOKE__PLUGIN__V1__ENVELOPE__PAYLOAD_SESSION;
+    e.session = session;
+    return send_envelope(u, NULL, &e, err);
+}
+
+int yoke_offer(yoke_unit *u, const char *family, const char *key, const yoke_offer_terms *offer,
+               yoke_offered *out, yoke_error *err) {
+    unsigned long long max_frame = offer != NULL ? offer->max_frame : 0;
+    const char *label = offer != NULL && offer->label != NULL ? offer->label : "";
+    const family_decl *f = NULL;
+    for (size_t i = 0; i < u->n_families; i++) {
+        if (strcmp(u->families[i].id, family) == 0) {
+            f = &u->families[i];
+        }
+    }
+    if (f == NULL) {
+        yoke_error_refuse(err, "scope.undeclared", "the Plugin declares no family %s", family);
+        return -1;
+    }
+    if (!granted_stream(u, family)) {
+        yoke_error_refuse(err, "scope.withheld", "the family %s is declared and not granted", family);
+        return -1;
+    }
+    if (!key_ok(key)) {
+        yoke_error_refuse(err, "stream.member.key", "the key \"%s\" is not [a-z0-9-], 1 to %d bytes", key,
+                          KEY_WIDTH);
+        return -1;
+    }
+    size_t size = strlen(family) + 1 + strlen(key) + 1;
+    char *name = malloc(size);
+    snprintf(name, size, "%s.%s", family, key);
+    pthread_mutex_lock(&u->mu);
+    member **at = &u->offered;
+    unsigned count = 0;
+    bool already = false;
+    for (member *m = u->offered; m != NULL; m = m->next) {
+        if (strcmp(m->offered.family, family) == 0) {
+            count++;
+        }
+        if (strcmp(m->offered.stream, name) == 0) {
+            already = true;
+        }
+    }
+    const char *code = NULL;
+    if (already) {
+        code = "stream.member.offered";
+        yoke_error_refuse(err, code, "the member %s is already offered", name);
+    } else if (count >= f->instances) {
+        code = "stream.family.full";
+        yoke_error_refuse(err, code, "the family %s already has its %u members", family, f->instances);
+    } else if (max_frame > f->max_frame) {
+        code = "stream.member.max_frame";
+        yoke_error_refuse(err, code, "the member's largest frame, %llu bytes, is above the family's %llu",
+                          max_frame, f->max_frame);
+    } else if (!label_ok(label)) {
+        code = "stream.member.label";
+        yoke_error_refuse(err, code, "the label \"%s\" is not printable ASCII of at most %d bytes", label,
+                          LABEL_CEILING);
+    }
+    if (code != NULL) {
+        pthread_mutex_unlock(&u->mu);
+        free(name);
+        return -1;
+    }
+    member *m = calloc(1, sizeof *m);
+    m->offered = (yoke_offered){.stream = name,
+                                .family = strdup(family),
+                                .key = strdup(key),
+                                .max_frame = max_frame ? max_frame : f->max_frame,
+                                .label = strdup(label[0] != '\0' ? label : f->label)};
+    while (*at != NULL && strcmp((*at)->offered.stream, name) < 0) {
+        at = &(*at)->next;
+    }
+    m->next = *at;
+    *at = m;
+    pthread_mutex_unlock(&u->mu);
+
+    Yoke__Plugin__V1__SessionMessage__StreamOffer o = YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_OFFER__INIT;
+    o.family = (char *)family;
+    o.key = (char *)key;
+    o.max_frame = max_frame;
+    o.label = (char *)label;
+    Yoke__Plugin__V1__SessionMessage session = YOKE__PLUGIN__V1__SESSION_MESSAGE__INIT;
+    session.kind_case = YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_OFFER;
+    session.stream_offer = &o;
+    if (send_session(u, &session, err) != 0) {
+        pthread_mutex_lock(&u->mu);
+        for (member **p = &u->offered; *p != NULL; p = &(*p)->next) {
+            if (*p == m) {
+                *p = m->next;
+                break;
+            }
+        }
+        pthread_mutex_unlock(&u->mu);
+        yoke_offered_clear(&m->offered);
+        free(m);
+        return -1;
+    }
+    if (out != NULL) {
+        pthread_mutex_lock(&u->mu);
+        offered_copy(out, &m->offered);
+        pthread_mutex_unlock(&u->mu);
+    }
+    return 0;
+}
+
+int yoke_withdraw(yoke_unit *u, const char *family, const char *key, yoke_error *err) {
+    size_t size = strlen(family) + 1 + strlen(key) + 1;
+    char *name = malloc(size);
+    snprintf(name, size, "%s.%s", family, key);
+    pthread_mutex_lock(&u->mu);
+    flow *f = unlink_flow(u, name);
+    member *found = NULL;
+    for (member **p = &u->offered; *p != NULL; p = &(*p)->next) {
+        if (strcmp((*p)->offered.stream, name) == 0) {
+            found = *p;
+            *p = found->next;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&u->mu);
+    if (f != NULL) {
+        release(u, f);
+    }
+    if (found == NULL) {
+        yoke_error_refuse(err, "stream.member.unknown", "the member %s is not offered", name);
+        free(name);
+        return -1;
+    }
+    yoke_offered_clear(&found->offered);
+    free(found);
+    free(name);
+    Yoke__Plugin__V1__SessionMessage__StreamWithdraw w =
+        YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_WITHDRAW__INIT;
+    w.family = (char *)family;
+    w.key = (char *)key;
+    Yoke__Plugin__V1__SessionMessage session = YOKE__PLUGIN__V1__SESSION_MESSAGE__INIT;
+    session.kind_case = YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_WITHDRAW;
+    session.stream_withdraw = &w;
+    return send_session(u, &session, err);
+}
+
+size_t yoke_offers(yoke_unit *u, yoke_offered **offers) {
+    pthread_mutex_lock(&u->mu);
+    size_t n = 0;
+    for (member *m = u->offered; m != NULL; m = m->next) {
+        n++;
+    }
+    *offers = n > 0 ? calloc(n, sizeof **offers) : NULL;
+    size_t i = 0;
+    for (member *m = u->offered; m != NULL; m = m->next) {
+        offered_copy(&(*offers)[i++], &m->offered);
+    }
+    pthread_mutex_unlock(&u->mu);
+    return n;
+}
+
+void yoke_offers_free(yoke_offered *offers, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        yoke_offered_clear(&offers[i]);
+    }
+    free(offers);
+}
+
 int yoke_emit(yoke_unit *u, const char *stream, const void *payload, size_t len, yoke_error *err) {
     pthread_mutex_lock(&u->mu);
     flow *f = u->active;
@@ -1220,6 +1477,8 @@ static Yoke__Plugin__V1__RegisterResponse *register_unit(grpc_channel *channel, 
         YOKE__PLUGIN__V1__CONTROL__ACTIVATE__TRANSPORT__TRANSPORT_FRAMED_STREAM};
     request.n_transports = 3;
     request.transports = offered;
+    /* This library offers a family's members, so a Manifest may declare a family. */
+    request.families = true;
     grpc_byte_buffer *sent = yoke_pack(&request.base);
     free(owned[0]);
     free(owned[1]);
@@ -1328,6 +1587,21 @@ yoke_unit *yoke_start_with(const yoke_declaration *declaration, yoke_getenv gete
     }
     yoke_envelopes_init(&u->envelopes, response->session_id);
     yoke__plugin__v1__register_response__free_unpacked(response, NULL);
+    for (const yoke_stream *s = declaration->streams; s != NULL && s->id != NULL; s++) {
+        if (s->family) {
+            u->n_families++;
+        }
+    }
+    u->families = u->n_families > 0 ? calloc(u->n_families, sizeof *u->families) : NULL;
+    size_t at = 0;
+    for (const yoke_stream *s = declaration->streams; s != NULL && s->id != NULL; s++) {
+        if (s->family) {
+            u->families[at++] = (family_decl){.id = strdup(s->id),
+                                              .instances = s->instances ? s->instances : DEFAULT_INSTANCES,
+                                              .max_frame = s->max_frame ? s->max_frame : DEFAULT_MAX_FRAME,
+                                              .label = strdup(s->label ? s->label : "")};
+        }
+    }
     u->channel = channel;
     u->listener = listener;
     u->bind = strdup(env.bind);
@@ -1498,6 +1772,17 @@ void yoke_free(yoke_unit *u) {
     }
     scope_clear(&u->admission.granted);
     scope_clear(&u->admission.withheld);
+    for (size_t i = 0; i < u->n_families; i++) {
+        free(u->families[i].id);
+        free(u->families[i].label);
+    }
+    free(u->families);
+    while (u->offered != NULL) {
+        member *m = u->offered;
+        u->offered = m->next;
+        yoke_offered_clear(&m->offered);
+        free(m);
+    }
     yoke_envelopes_destroy(&u->envelopes);
     pthread_mutex_destroy(&u->mu);
     pthread_cond_destroy(&u->changed);

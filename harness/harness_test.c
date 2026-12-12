@@ -510,6 +510,78 @@ done:
     free(path);
 }
 
+// std: yoke-sdk-c:the-harness.13
+static void test_a_family_is_declared_where_the_suite_names_it_and_offered_and_withdrawn(void) {
+    suite s;
+    channel *ch = NULL;
+    json_object *r = NULL;
+    char *manifest = NULL;
+    const yoke_stream *family = NULL;
+    setenv("CONFORMANCE_FEATURES", "max_frame,rewrites", 1);
+    manifest = yoke_manifest(harness_declaration());
+    REQUIRE(manifest && strstr(manifest, "family") == NULL, "a suite that does not name families is declared one");
+    setenv("CONFORMANCE_FEATURES", "max_frame,families", 1);
+    const yoke_declaration *d = harness_declaration();
+    for (const yoke_stream *st = d->streams; st->id; st++) {
+        if (st->family) {
+            REQUIRE(family == NULL, "more than one family is declared");
+            family = st;
+        }
+    }
+    REQUIRE(family && family->instances == 2 && family->stops_unwatched,
+            "a suite naming families is not declared a family of two that stops unwatched");
+    bool governed = false;
+    for (const yoke_capability *c = d->capabilities; c->name; c++) {
+        governed = governed || (c->governs.kind == YOKE_GOVERNS_STREAM && strcmp(c->governs.id, family->id) == 0);
+    }
+    REQUIRE(governed, "no capability governs the family");
+    static char *streams[] = {"conformance.fam"};
+    static Yoke__Plugin__V1__Surface granted = YOKE__PLUGIN__V1__SURFACE__INIT;
+    granted.n_streams = 1;
+    granted.streams = streams;
+    channel_terms terms = {.granted = &granted};
+    ch = channel_start(check_dir(), &terms);
+    REQUIRE(suite_start(&s, ch), "the harness did not start");
+    suite_write(&s, "{\"type\":\"directive\",\"id\":\"s\",\"verb\":\"start\"}");
+    r = result_of(&s, "s");
+    REQUIRE(r && is(r, "value.outcome", "accepted"), "the unit did not start");
+    json_object_put(r);
+    r = NULL;
+    static const struct {
+        const char *line, *id, *refusal;
+    } steps[] = {
+        {"{\"type\":\"directive\",\"id\":\"1\",\"verb\":\"offer\",\"args\":{\"family\":\"conformance.fam\","
+         "\"key\":\"one\",\"label\":\"text/plain\"}}",
+         "1", NULL},
+        {"{\"type\":\"directive\",\"id\":\"2\",\"verb\":\"offer\",\"args\":{\"family\":\"conformance.fam\","
+         "\"key\":\"two\",\"max_frame\":2097152}}",
+         "2", "stream.member.max_frame"},
+        {"{\"type\":\"directive\",\"id\":\"3\",\"verb\":\"offer\",\"args\":{\"family\":\"conformance.fam\","
+         "\"key\":\"one\"}}",
+         "3", "stream.member.offered"},
+        {"{\"type\":\"directive\",\"id\":\"4\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance.fam\","
+         "\"key\":\"one\"}}",
+         "4", NULL},
+        {"{\"type\":\"directive\",\"id\":\"5\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance.fam\","
+         "\"key\":\"one\"}}",
+         "5", "stream.member.unknown"},
+    };
+    for (size_t i = 0; i < sizeof steps / sizeof *steps; i++) {
+        suite_write(&s, steps[i].line);
+        r = result_of(&s, steps[i].id);
+        const char *got = r ? str(r, "refusal") : NULL;
+        REQUIRE(r && !str(r, "unrecognised") &&
+                    (steps[i].refusal ? got && strcmp(got, steps[i].refusal) == 0 : got == NULL),
+                "step %s answered %s", steps[i].id, r ? json_object_to_json_string(r) : "(nothing)");
+        json_object_put(r);
+        r = NULL;
+    }
+done:
+    unsetenv("CONFORMANCE_FEATURES");
+    json_object_put(r);
+    free(manifest);
+}
+
 int main(void) {
     static const check_case cases[] = {
         {"yoke-sdk-c:the-harness.01", test_hello_first_with_what_the_library_declares},
@@ -525,6 +597,7 @@ int main(void) {
         {"yoke-sdk-c:the-harness.10", test_it_declares_a_stream_on_each_transport_each_governed},
         {"yoke-sdk-c:the-harness.11", test_a_question_is_observed_with_who_asked_its_deadline_and_its_chain},
         {"yoke-sdk-c:the-harness.12", test_the_secret_it_rewrites_is_declared_where_the_suite_names_it},
+        {"yoke-sdk-c:the-harness.13", test_a_family_is_declared_where_the_suite_names_it_and_offered_and_withdrawn},
     };
     return check_run(cases, sizeof cases / sizeof *cases);
 }
