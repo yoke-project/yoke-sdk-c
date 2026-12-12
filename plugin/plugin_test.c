@@ -22,7 +22,9 @@ static const yoke_declaration station = {
     .id = "com.yoke.station.acquire",
     .needs = (const char *const[]){"device:instrument", NULL},
     .streams =
-        (const yoke_stream[]){{"station.spectra", false, false, 0}, {"station.preview", true, true, 0}, {0}},
+        (const yoke_stream[]){{.id = "station.spectra"},
+                              {.id = "station.preview", .tolerates_loss = true, .tolerates_reorder = true},
+                              {0}},
     .commands = (const char *const[]){"calibrate", NULL},
     .queries = (const char *const[]){"head-status", NULL},
     .occurrences = (const char *const[]){"calibration.drift", NULL},
@@ -1110,6 +1112,200 @@ done:
     free(dir);
 }
 
+/* A Plugin with a family of two members, labelled, that stops unwatched, and a family it is not granted. */
+static const yoke_declaration cameras = {
+    .id = "com.yoke.station.acquire",
+    .streams =
+        (const yoke_stream[]){
+            {.id = "camera.video",
+             .max_frame = 4u << 20,
+             .family = true,
+             .instances = 2,
+             .label = "image/jpeg",
+             .stops_unwatched = true},
+            {.id = "camera.audio", .family = true},
+            {0},
+        },
+    .capabilities =
+        (const yoke_capability[]){
+            {"stream.video.publish", {YOKE_GOVERNS_STREAM, "camera.video", NULL}},
+            {"stream.audio.publish", {YOKE_GOVERNS_STREAM, "camera.audio", NULL}},
+            {0},
+        },
+};
+
+/* A channel granting `camera.video` alone, and a unit of cameras against it whose Session is open. */
+static yoke_unit *open_cameras(channel **ch) {
+    static char *granted_streams[] = {"camera.video"};
+    static char *granted_capabilities[] = {"stream.video.publish"};
+    static Yoke__Plugin__V1__Surface granted = YOKE__PLUGIN__V1__SURFACE__INIT;
+    granted.n_streams = 1;
+    granted.streams = granted_streams;
+    granted.n_capabilities = 1;
+    granted.capabilities = granted_capabilities;
+    channel_terms terms = {.granted = &granted};
+    *ch = channel_start(check_dir(), &terms);
+    yoke_error err = {0};
+    yoke_unit *u = yoke_start_with(&cameras, channel_getenv, *ch, &err);
+    if (u == NULL) {
+        check_fail("the unit did not start: %s", err.message ? err.message : "(no message)");
+        yoke_error_clear(&err);
+        return NULL;
+    }
+    if (channel_await(*ch, YOKE__PLUGIN__V1__ENVELOPE__PAYLOAD_SESSION, 0, 5000) < 0) {
+        check_fail("the Session was never opened");
+    }
+    return u;
+}
+
+/* The session message of the kind given that arrived after from, waiting for it; NULL if none came. */
+static const Yoke__Plugin__V1__SessionMessage *session_of(channel *ch, Yoke__Plugin__V1__SessionMessage__KindCase kind,
+                                                         size_t *from) {
+    for (;;) {
+        long i = channel_await(ch, YOKE__PLUGIN__V1__ENVELOPE__PAYLOAD_SESSION, *from, 3000);
+        if (i < 0) {
+            return NULL;
+        }
+        *from = (size_t)i + 1;
+        const Yoke__Plugin__V1__Envelope *e = channel_arrival(ch, (size_t)i, NULL);
+        if (e->session->kind_case == kind) {
+            return e->session;
+        }
+    }
+}
+
+// std: yoke-sdk-c:the-plugin-library.24
+static void test_a_family_is_declared_and_the_library_says_it_offers_families(void) {
+    channel *ch = NULL;
+    yoke_unit *u = NULL;
+    char *manifest = yoke_manifest(&cameras), *plain = yoke_manifest(&station);
+    REQUIRE(manifest != NULL && plain != NULL, "no Manifest was generated");
+    REQUIRE(strstr(manifest, "  - id: \"camera.video\"\n    max_frame: 4194304\n    family: true\n"
+                             "    instances: 2\n    label: \"image/jpeg\"\n    stops_unwatched: true\n") != NULL,
+            "the Manifest is\n%s", manifest);
+    REQUIRE(strstr(manifest, "  - id: \"camera.audio\"\n    family: true\ncapabilities:") != NULL,
+            "the Manifest is\n%s", manifest);
+    static const char *const keys[] = {"family", "instances", "label", "stops_unwatched", NULL};
+    for (size_t i = 0; keys[i]; i++) {
+        REQUIRE(strstr(plain, keys[i]) == NULL, "a stream that is no family says %s", keys[i]);
+    }
+    u = open_cameras(&ch);
+    REQUIRE(u != NULL, "the unit did not start");
+    const Yoke__Plugin__V1__RegisterRequest *r = channel_request(ch);
+    REQUIRE(r != NULL && r->families, "the registration does not say the library offers families");
+done:
+    free(manifest);
+    free(plain);
+    close_all(ch, u);
+}
+
+// std: yoke-sdk-c:the-plugin-library.25
+static void test_an_offer_is_checked_in_the_cores_order_and_sent(void) {
+    channel *ch = NULL;
+    yoke_error err = {0};
+    yoke_offered first = {0}, second = {0};
+    yoke_offered *all = NULL;
+    size_t n = 0;
+    yoke_unit *u = open_cameras(&ch);
+    REQUIRE(u != NULL, "the unit did not start");
+    REQUIRE(yoke_offer(u, "camera.video", "usb-1-2", NULL, &first, &err) == 0, "the first offer was refused: %s",
+            err.message ? err.message : "");
+    REQUIRE(strcmp(first.stream, "camera.video.usb-1-2") == 0 && strcmp(first.family, "camera.video") == 0 &&
+                strcmp(first.key, "usb-1-2") == 0 && first.max_frame == 4u << 20 &&
+                strcmp(first.label, "image/jpeg") == 0,
+            "the first is offered as %s, %llu bytes, %s", first.stream, first.max_frame, first.label);
+    struct {
+        const char *family, *key;
+        yoke_offer_terms terms;
+        const char *code;
+    } refused[] = {
+        {"camera.still", "usb-1", {0}, "scope.undeclared"},
+        {"camera.audio", "mic-1", {0}, "scope.withheld"},
+        {"camera.video", "USB_1", {0}, "stream.member.key"},
+        {"camera.video", "usb-1-2", {0}, "stream.member.offered"},
+        {"camera.video", "usb-2", {.max_frame = (4u << 20) + 1}, "stream.member.max_frame"},
+        {"camera.video", "usb-2", {.label = "image\tjpeg"}, "stream.member.label"},
+    };
+    for (size_t i = 0; i < sizeof refused / sizeof *refused; i++) {
+        yoke_error_clear(&err);
+        REQUIRE(yoke_offer(u, refused[i].family, refused[i].key, &refused[i].terms, NULL, &err) == -1 &&
+                    yoke_is_refusal(&err, refused[i].code),
+                "offering %s.%s was not refused %s", refused[i].family, refused[i].key, refused[i].code);
+    }
+    yoke_error_clear(&err);
+    yoke_offer_terms narrower = {.max_frame = 1u << 20, .label = "video/h264"};
+    REQUIRE(yoke_offer(u, "camera.video", "usb-2", &narrower, &second, &err) == 0, "usb-2 was refused");
+    REQUIRE(second.max_frame == 1u << 20 && strcmp(second.label, "video/h264") == 0,
+            "usb-2 is offered as %llu bytes, %s", second.max_frame, second.label);
+    REQUIRE(yoke_offer(u, "camera.video", "usb-3", NULL, NULL, &err) == -1 &&
+                yoke_is_refusal(&err, "stream.family.full"),
+            "a third member was not refused stream.family.full");
+    size_t from = 0;
+    const Yoke__Plugin__V1__SessionMessage *m =
+        session_of(ch, YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_OFFER, &from);
+    REQUIRE(m != NULL && strcmp(m->stream_offer->key, "usb-1-2") == 0 && m->stream_offer->max_frame == 0 &&
+                m->stream_offer->label[0] == '\0',
+            "the first offer the Core was sent is not usb-1-2 naming nothing more");
+    m = session_of(ch, YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_OFFER, &from);
+    REQUIRE(m != NULL && strcmp(m->stream_offer->key, "usb-2") == 0 && m->stream_offer->max_frame == 1u << 20 &&
+                strcmp(m->stream_offer->label, "video/h264") == 0,
+            "the second offer the Core was sent is not usb-2 with its own");
+    n = yoke_offers(u, &all);
+    REQUIRE(n == 2 && strcmp(all[0].stream, "camera.video.usb-1-2") == 0 &&
+                strcmp(all[1].stream, "camera.video.usb-2") == 0,
+            "the unit offers %zu members", n);
+done:
+    yoke_offers_free(all, n);
+    yoke_offered_clear(&first);
+    yoke_offered_clear(&second);
+    yoke_error_clear(&err);
+    close_all(ch, u);
+}
+
+// std: yoke-sdk-c:the-plugin-library.26
+static void test_a_withdrawal_is_sent_and_ends_the_member(void) {
+    channel *ch = NULL;
+    yoke_error err = {0};
+    yoke_offered *all = NULL;
+    size_t n = 0;
+    transports t = {.listener = -1, .datagrams = -1, .conn = -1};
+    char id[32];
+    yoke_unit *u = open_cameras(&ch);
+    REQUIRE(u != NULL, "the unit did not start");
+    REQUIRE(listen_both(&t), "the case cannot listen");
+    REQUIRE(yoke_offer(u, "camera.video", "usb-1", NULL, NULL, &err) == 0, "the offer was refused");
+    activate(ch, "camera.video.usb-1", YOKE__PLUGIN__V1__CONTROL__ACTIVATE__TRANSPORT__TRANSPORT_ORDERED, t.ordered,
+             id);
+    REQUIRE(readable(t.listener, 3000), "the library did not connect to the packet socket");
+    t.conn = accept(t.listener, NULL, NULL);
+    size_t from = 0;
+    const Yoke__Plugin__V1__Ack *a = ack_of(ch, id, &from);
+    REQUIRE(a != NULL && a->outcome == YOKE__PLUGIN__V1__ACK__OUTCOME__OUTCOME_DONE,
+            "the member's activation is not acknowledged as done");
+    REQUIRE(yoke_emit(u, "camera.video.usb-1", "frame", 5, &err) == 0, "the member could not be emitted on");
+    REQUIRE(yoke_withdraw(u, "camera.video", "usb-1", &err) == 0, "the withdrawal failed");
+    from = 0;
+    const Yoke__Plugin__V1__SessionMessage *m =
+        session_of(ch, YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_WITHDRAW, &from);
+    REQUIRE(m != NULL && strcmp(m->stream_withdraw->family, "camera.video") == 0 &&
+                strcmp(m->stream_withdraw->key, "usb-1") == 0,
+            "the Core was not sent the withdrawal");
+    REQUIRE(yoke_emit(u, "camera.video.usb-1", "late", 4, &err) == -1 && yoke_is_refusal(&err, "stream.inactive"),
+            "an emission on the withdrawn member was not refused stream.inactive");
+    yoke_error_clear(&err);
+    REQUIRE(yoke_withdraw(u, "camera.video", "usb-1", &err) == -1 && yoke_is_refusal(&err, "stream.member.unknown"),
+            "the second withdrawal was not refused stream.member.unknown");
+    n = yoke_offers(u, &all);
+    REQUIRE(n == 0, "the unit still offers %zu members", n);
+    yoke_error_clear(&err);
+    REQUIRE(yoke_offer(u, "camera.video", "usb-1", NULL, NULL, &err) == 0, "the key could not be offered again");
+done:
+    yoke_offers_free(all, n);
+    yoke_error_clear(&err);
+    close_both(&t);
+    close_all(ch, u);
+}
+
 int main(void) {
     static const check_case cases[] = {
         {"yoke-sdk-c:the-plugin-library.01", test_a_declaration_generates_the_manifest},
@@ -1137,6 +1333,9 @@ int main(void) {
          test_a_declaration_says_what_it_uses_and_the_secrets_it_rewrites},
         {"yoke-sdk-c:the-plugin-library.22", test_a_question_surfaces_who_asked_its_deadline_and_its_chain},
         {"yoke-sdk-c:the-plugin-library.23", test_a_secret_the_unit_rewrites_is_replaced_in_place},
+        {"yoke-sdk-c:the-plugin-library.24", test_a_family_is_declared_and_the_library_says_it_offers_families},
+        {"yoke-sdk-c:the-plugin-library.25", test_an_offer_is_checked_in_the_cores_order_and_sent},
+        {"yoke-sdk-c:the-plugin-library.26", test_a_withdrawal_is_sent_and_ends_the_member},
     };
     return check_run(cases, sizeof cases / sizeof *cases);
 }

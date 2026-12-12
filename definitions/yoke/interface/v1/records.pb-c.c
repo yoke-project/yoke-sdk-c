@@ -160,6 +160,51 @@ void   yoke__interface__v1__unit_record__free_unpacked
   assert(message->base.descriptor == &yoke__interface__v1__unit_record__descriptor);
   protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
 }
+void   yoke__interface__v1__offered_stream__init
+                     (Yoke__Interface__V1__OfferedStream         *message)
+{
+  static const Yoke__Interface__V1__OfferedStream init_value = YOKE__INTERFACE__V1__OFFERED_STREAM__INIT;
+  *message = init_value;
+}
+size_t yoke__interface__v1__offered_stream__get_packed_size
+                     (const Yoke__Interface__V1__OfferedStream *message)
+{
+  assert(message->base.descriptor == &yoke__interface__v1__offered_stream__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t yoke__interface__v1__offered_stream__pack
+                     (const Yoke__Interface__V1__OfferedStream *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &yoke__interface__v1__offered_stream__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t yoke__interface__v1__offered_stream__pack_to_buffer
+                     (const Yoke__Interface__V1__OfferedStream *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &yoke__interface__v1__offered_stream__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Yoke__Interface__V1__OfferedStream *
+       yoke__interface__v1__offered_stream__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Yoke__Interface__V1__OfferedStream *)
+     protobuf_c_message_unpack (&yoke__interface__v1__offered_stream__descriptor,
+                                allocator, len, data);
+}
+void   yoke__interface__v1__offered_stream__free_unpacked
+                     (Yoke__Interface__V1__OfferedStream *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &yoke__interface__v1__offered_stream__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
 void   yoke__interface__v1__condition__init
                      (Yoke__Interface__V1__Condition         *message)
 {
@@ -531,7 +576,7 @@ const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__declared__des
   (ProtobufCMessageInit) yoke__interface__v1__unit_record__declared__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor yoke__interface__v1__unit_record__observed__field_descriptors[5] =
+static const ProtobufCFieldDescriptor yoke__interface__v1__unit_record__observed__field_descriptors[6] =
 {
   {
     "state",
@@ -593,10 +638,23 @@ static const ProtobufCFieldDescriptor yoke__interface__v1__unit_record__observed
     0,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "offered",
+    6,
+    PROTOBUF_C_LABEL_REPEATED,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Yoke__Interface__V1__UnitRecord__Observed, n_offered),
+    offsetof(Yoke__Interface__V1__UnitRecord__Observed, offered),
+    &yoke__interface__v1__offered_stream__descriptor,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned yoke__interface__v1__unit_record__observed__field_indices_by_name[] = {
   3,   /* field[3] = condition */
   1,   /* field[1] = incarnation */
+  5,   /* field[5] = offered */
   2,   /* field[2] = since */
   0,   /* field[0] = state */
   4,   /* field[4] = streams */
@@ -604,7 +662,7 @@ static const unsigned yoke__interface__v1__unit_record__observed__field_indices_
 static const ProtobufCIntRange yoke__interface__v1__unit_record__observed__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 5 }
+  { 0, 6 }
 };
 const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__observed__descriptor =
 {
@@ -614,7 +672,7 @@ const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__observed__des
   "Yoke__Interface__V1__UnitRecord__Observed",
   "yoke.interface.v1",
   sizeof(Yoke__Interface__V1__UnitRecord__Observed),
-  5,
+  6,
   yoke__interface__v1__unit_record__observed__field_descriptors,
   yoke__interface__v1__unit_record__observed__field_indices_by_name,
   1,  yoke__interface__v1__unit_record__observed__number_ranges,
@@ -747,6 +805,70 @@ const ProtobufCMessageDescriptor yoke__interface__v1__unit_record__descriptor =
   yoke__interface__v1__unit_record__field_indices_by_name,
   1,  yoke__interface__v1__unit_record__number_ranges,
   (ProtobufCMessageInit) yoke__interface__v1__unit_record__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor yoke__interface__v1__offered_stream__field_descriptors[3] =
+{
+  {
+    "stream",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Interface__V1__OfferedStream, stream),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "family",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Interface__V1__OfferedStream, family),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "label",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Interface__V1__OfferedStream, label),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned yoke__interface__v1__offered_stream__field_indices_by_name[] = {
+  1,   /* field[1] = family */
+  2,   /* field[2] = label */
+  0,   /* field[0] = stream */
+};
+static const ProtobufCIntRange yoke__interface__v1__offered_stream__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 3 }
+};
+const ProtobufCMessageDescriptor yoke__interface__v1__offered_stream__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "yoke.interface.v1.OfferedStream",
+  "OfferedStream",
+  "Yoke__Interface__V1__OfferedStream",
+  "yoke.interface.v1",
+  sizeof(Yoke__Interface__V1__OfferedStream),
+  3,
+  yoke__interface__v1__offered_stream__field_descriptors,
+  yoke__interface__v1__offered_stream__field_indices_by_name,
+  1,  yoke__interface__v1__offered_stream__number_ranges,
+  (ProtobufCMessageInit) yoke__interface__v1__offered_stream__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
 static const ProtobufCFieldDescriptor yoke__interface__v1__condition__field_descriptors[3] =

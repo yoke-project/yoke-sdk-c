@@ -25,6 +25,18 @@ void   yoke__plugin__v1__session_message__revoked__init
   static const Yoke__Plugin__V1__SessionMessage__Revoked init_value = YOKE__PLUGIN__V1__SESSION_MESSAGE__REVOKED__INIT;
   *message = init_value;
 }
+void   yoke__plugin__v1__session_message__stream_offer__init
+                     (Yoke__Plugin__V1__SessionMessage__StreamOffer         *message)
+{
+  static const Yoke__Plugin__V1__SessionMessage__StreamOffer init_value = YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_OFFER__INIT;
+  *message = init_value;
+}
+void   yoke__plugin__v1__session_message__stream_withdraw__init
+                     (Yoke__Plugin__V1__SessionMessage__StreamWithdraw         *message)
+{
+  static const Yoke__Plugin__V1__SessionMessage__StreamWithdraw init_value = YOKE__PLUGIN__V1__SESSION_MESSAGE__STREAM_WITHDRAW__INIT;
+  *message = init_value;
+}
 void   yoke__plugin__v1__session_message__init
                      (Yoke__Plugin__V1__SessionMessage         *message)
 {
@@ -548,7 +560,135 @@ const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__revoked__des
   (ProtobufCMessageInit) yoke__plugin__v1__session_message__revoked__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor yoke__plugin__v1__session_message__field_descriptors[3] =
+static const ProtobufCFieldDescriptor yoke__plugin__v1__session_message__stream_offer__field_descriptors[4] =
+{
+  {
+    "family",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamOffer, family),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "key",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamOffer, key),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "max_frame",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_UINT64,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamOffer, max_frame),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "label",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamOffer, label),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned yoke__plugin__v1__session_message__stream_offer__field_indices_by_name[] = {
+  0,   /* field[0] = family */
+  1,   /* field[1] = key */
+  3,   /* field[3] = label */
+  2,   /* field[2] = max_frame */
+};
+static const ProtobufCIntRange yoke__plugin__v1__session_message__stream_offer__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 4 }
+};
+const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__stream_offer__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "yoke.plugin.v1.SessionMessage.StreamOffer",
+  "StreamOffer",
+  "Yoke__Plugin__V1__SessionMessage__StreamOffer",
+  "yoke.plugin.v1",
+  sizeof(Yoke__Plugin__V1__SessionMessage__StreamOffer),
+  4,
+  yoke__plugin__v1__session_message__stream_offer__field_descriptors,
+  yoke__plugin__v1__session_message__stream_offer__field_indices_by_name,
+  1,  yoke__plugin__v1__session_message__stream_offer__number_ranges,
+  (ProtobufCMessageInit) yoke__plugin__v1__session_message__stream_offer__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor yoke__plugin__v1__session_message__stream_withdraw__field_descriptors[2] =
+{
+  {
+    "family",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamWithdraw, family),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "key",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Yoke__Plugin__V1__SessionMessage__StreamWithdraw, key),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned yoke__plugin__v1__session_message__stream_withdraw__field_indices_by_name[] = {
+  0,   /* field[0] = family */
+  1,   /* field[1] = key */
+};
+static const ProtobufCIntRange yoke__plugin__v1__session_message__stream_withdraw__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 2 }
+};
+const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__stream_withdraw__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "yoke.plugin.v1.SessionMessage.StreamWithdraw",
+  "StreamWithdraw",
+  "Yoke__Plugin__V1__SessionMessage__StreamWithdraw",
+  "yoke.plugin.v1",
+  sizeof(Yoke__Plugin__V1__SessionMessage__StreamWithdraw),
+  2,
+  yoke__plugin__v1__session_message__stream_withdraw__field_descriptors,
+  yoke__plugin__v1__session_message__stream_withdraw__field_indices_by_name,
+  1,  yoke__plugin__v1__session_message__stream_withdraw__number_ranges,
+  (ProtobufCMessageInit) yoke__plugin__v1__session_message__stream_withdraw__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor yoke__plugin__v1__session_message__field_descriptors[5] =
 {
   {
     "open",
@@ -586,16 +726,42 @@ static const ProtobufCFieldDescriptor yoke__plugin__v1__session_message__field_d
     0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "stream_offer",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Yoke__Plugin__V1__SessionMessage, kind_case),
+    offsetof(Yoke__Plugin__V1__SessionMessage, stream_offer),
+    &yoke__plugin__v1__session_message__stream_offer__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "stream_withdraw",
+    5,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Yoke__Plugin__V1__SessionMessage, kind_case),
+    offsetof(Yoke__Plugin__V1__SessionMessage, stream_withdraw),
+    &yoke__plugin__v1__session_message__stream_withdraw__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned yoke__plugin__v1__session_message__field_indices_by_name[] = {
   1,   /* field[1] = close */
   0,   /* field[0] = open */
   2,   /* field[2] = revoked */
+  3,   /* field[3] = stream_offer */
+  4,   /* field[4] = stream_withdraw */
 };
 static const ProtobufCIntRange yoke__plugin__v1__session_message__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 3 }
+  { 0, 5 }
 };
 const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__descriptor =
 {
@@ -605,7 +771,7 @@ const ProtobufCMessageDescriptor yoke__plugin__v1__session_message__descriptor =
   "Yoke__Plugin__V1__SessionMessage",
   "yoke.plugin.v1",
   sizeof(Yoke__Plugin__V1__SessionMessage),
-  3,
+  5,
   yoke__plugin__v1__session_message__field_descriptors,
   yoke__plugin__v1__session_message__field_indices_by_name,
   1,  yoke__plugin__v1__session_message__number_ranges,

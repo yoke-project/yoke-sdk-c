@@ -31,6 +31,17 @@ typedef struct yoke_stream {
     bool tolerates_reorder;
     /* The largest payload the stream emits, in bytes; zero is the Core's default, 1 MiB. */
     unsigned long long max_frame;
+    /*
+     * Makes the stream a kind rather than a stream: its members, `<id>.<key>`, are offered while the unit
+     * runs, with yoke_offer, and each is started and emitted on as any stream.
+     */
+    bool family;
+    /* How many members a family may have offered at once; zero is the Core's default, 8. */
+    unsigned instances;
+    /* What the data is, as a media type: printable ASCII, at most 64 bytes; the Core never reads it. */
+    const char *label;
+    /* Has the Core stop the stream, or a family's member, when it flows with nobody receiving it. */
+    bool stops_unwatched;
 } yoke_stream;
 
 /* The kind of the one thing a capability governs. */
@@ -225,6 +236,47 @@ int yoke_health(yoke_unit *unit, unsigned grade, const char *line, yoke_error *e
  * written, and the library refuses rather than make one.
  */
 int yoke_emit(yoke_unit *unit, const char *stream, const void *payload, size_t len, yoke_error *err);
+
+/* What an offer may narrow: a largest frame no larger than the family's, and a label of its own. Zero
+ * and NULL keep the family's. */
+typedef struct yoke_offer_terms {
+    unsigned long long max_frame;
+    const char *label;
+} yoke_offer_terms;
+
+/* A member of a family the unit offered: `stream` is `<family>.<key>`, the name it is started and
+ * emitted on by. Its strings belong to it; yoke_offered_clear frees them. */
+typedef struct yoke_offered {
+    char *stream;
+    char *family;
+    char *key;
+    unsigned long long max_frame;
+    char *label;
+} yoke_offered;
+
+void yoke_offered_clear(yoke_offered *offered);
+
+/*
+ * Makes a member of one of the unit's families: `<family>.<key>`, which a client may then start, and which
+ * is emitted on as any stream once the Core activates it. It is checked here as the Core checks it, in the
+ * same order, and refused with the Core's code; the Core checks it again. offer may be NULL; so may
+ * offered, and where it is not it receives the member, to be cleared by the caller.
+ */
+int yoke_offer(yoke_unit *unit, const char *family, const char *key, const yoke_offer_terms *offer,
+               yoke_offered *offered, yoke_error *err);
+
+/*
+ * Ends a member the unit offered: the name no longer exists, whatever flowed on it stops, and an emission
+ * on it is refused as on any stream not active.
+ */
+int yoke_withdraw(yoke_unit *unit, const char *family, const char *key, yoke_error *err);
+
+/*
+ * The members the unit has offered and not withdrawn, in the order of their names: their count, and in
+ * *offers an array the caller frees with yoke_offers_free; NULL where there are none.
+ */
+size_t yoke_offers(yoke_unit *unit, yoke_offered **offers);
+void yoke_offers_free(yoke_offered *offers, size_t n);
 
 /*
  * Replaces the value of a secret the Plugin declares in rewrites, at path — the value `${bind.<name>}`

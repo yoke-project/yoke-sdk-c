@@ -1283,6 +1283,69 @@ done:
     core_stop(k);
 }
 
+/* A Core whose opening pictures a unit offering one member, and that counts the starts it is asked for. */
+typedef struct offers_script {
+    int starts;
+    char started[64];
+} offers_script;
+
+static void script_offers(core_conn *c, void *arg) {
+    offers_script *s = arg;
+    Yoke__Interface__V1__OfferedStream member = YOKE__INTERFACE__V1__OFFERED_STREAM__INIT;
+    member.stream = (char *)"camera.video.usb-1-2";
+    member.family = (char *)"camera.video";
+    member.label = (char *)"image/jpeg";
+    Yoke__Interface__V1__OfferedStream *offered[] = {&member};
+    Yoke__Interface__V1__UnitRecord__Observed observed = YOKE__INTERFACE__V1__UNIT_RECORD__OBSERVED__INIT;
+    observed.n_offered = 1;
+    observed.offered = offered;
+    Yoke__Interface__V1__Record *records[] = {unit_record("acquire")};
+    records[0]->unit->observed = &observed;
+    core_send(c, core_opening("standing", 1, records, 1));
+    const Yoke__Interface__V1__ClientFrame *f;
+    while (core_next(c, &f, -1) == CORE_FRAME) {
+        const Yoke__Interface__V1__Request *r = request_of(f);
+        if (r == NULL || r->operation_case != YOKE__INTERFACE__V1__REQUEST__OPERATION_STREAM_START) {
+            continue;
+        }
+        s->starts++;
+        snprintf(s->started, sizeof s->started, "%s", r->stream_start->stream);
+        Yoke__Interface__V1__Acknowledged ack = YOKE__INTERFACE__V1__ACKNOWLEDGED__INIT;
+        ack.outcome = YOKE__INTERFACE__V1__ACKNOWLEDGED__OUTCOME__OUTCOME_DONE;
+        Yoke__Interface__V1__Response resp = YOKE__INTERFACE__V1__RESPONSE__INIT;
+        resp.answer_case = YOKE__INTERFACE__V1__RESPONSE__ANSWER_STREAM_START;
+        resp.stream_start = &ack;
+        say_answer(c, f->call, &resp);
+    }
+}
+
+// std: yoke-sdk-c:the-interface-library.13
+static void test_a_member_of_a_family_is_seen_with_its_label_and_started_by_its_name(void) {
+    offers_script script = {0};
+    core *k = core_start(check_dir(), script_offers, &script);
+    yoke_error err = {0};
+    yoke_attachment *a = yoke_attach(core_socket(k), NULL, &err);
+    REQUIRE(a != NULL, "the attachment failed");
+    const Yoke__Interface__V1__Snapshot *p = yoke_picture(a);
+    REQUIRE(p->n_records == 1 && p->records[0]->unit != NULL && p->records[0]->unit->observed != NULL &&
+                p->records[0]->unit->observed->n_offered == 1,
+            "the picture's unit does not list one member");
+    const Yoke__Interface__V1__OfferedStream *m = p->records[0]->unit->observed->offered[0];
+    REQUIRE(strcmp(m->stream, "camera.video.usb-1-2") == 0 && strcmp(m->family, "camera.video") == 0 &&
+                strcmp(m->label, "image/jpeg") == 0,
+            "the member is %s of %s, %s", m->stream, m->family, m->label);
+    REQUIRE(yoke_start_stream(a, "acquire", m->stream, NULL, &err) == 0, "the start was refused: %s",
+            code_of(&err));
+    REQUIRE(script.starts == 1 && strcmp(script.started, "camera.video.usb-1-2") == 0,
+            "the Core was asked to start %s", script.started);
+done:
+    yoke_error_clear(&err);
+    if (a != NULL) {
+        yoke_detach(a);
+    }
+    core_stop(k);
+}
+
 int main(void) {
     static const check_case cases[] = {
         {"yoke-sdk-c:the-interface-library.01",
@@ -1304,6 +1367,8 @@ int main(void) {
         {"yoke-sdk-c:the-interface-library.11", test_a_question_may_name_its_cause},
         {"yoke-sdk-c:the-interface-library.12",
          test_a_stream_followed_is_subscribed_again_when_its_delivery_ends},
+        {"yoke-sdk-c:the-interface-library.13",
+         test_a_member_of_a_family_is_seen_with_its_label_and_started_by_its_name},
     };
     return check_run(cases, sizeof cases / sizeof *cases);
 }

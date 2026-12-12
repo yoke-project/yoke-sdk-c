@@ -113,7 +113,31 @@ typedef enum _Yoke__Plugin__V1__Code {
   /*
    * A response names a question that was never asked.
    */
-  YOKE__PLUGIN__V1__CODE__CODE_QUERY_UNKNOWN = 23
+  YOKE__PLUGIN__V1__CODE__CODE_QUERY_UNKNOWN = 23,
+  /*
+   * An offered key is not [a-z0-9-], 1 to 32 bytes.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_KEY = 24,
+  /*
+   * The key is already offered.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_OFFERED = 25,
+  /*
+   * A withdrawal names a key not offered.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_UNKNOWN = 26,
+  /*
+   * An offered max_frame is above the family's.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_MAX_FRAME = 27,
+  /*
+   * An offered label is not printable ASCII, or is longer than 64 bytes.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_MEMBER_LABEL = 28,
+  /*
+   * The family already has as many members as its instances.
+   */
+  YOKE__PLUGIN__V1__CODE__CODE_STREAM_FAMILY_FULL = 29
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(YOKE__PLUGIN__V1__CODE)
 } Yoke__Plugin__V1__Code;
 
