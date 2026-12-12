@@ -1159,8 +1159,8 @@ static yoke_unit *open_cameras(channel **ch) {
 }
 
 /* The session message of the kind given that arrived after from, waiting for it; NULL if none came. */
-static const Yoke__Plugin__V1__SessionMessage *session_of(channel *ch, Yoke__Plugin__V1__SessionMessage__KindCase kind,
-                                                         size_t *from) {
+static const Yoke__Plugin__V1__SessionMessage *
+session_of(channel *ch, Yoke__Plugin__V1__SessionMessage__KindCase kind, size_t *from) {
     for (;;) {
         long i = channel_await(ch, YOKE__PLUGIN__V1__ENVELOPE__PAYLOAD_SESSION, *from, 3000);
         if (i < 0) {
@@ -1180,8 +1180,9 @@ static void test_a_family_is_declared_and_the_library_says_it_offers_families(vo
     yoke_unit *u = NULL;
     char *manifest = yoke_manifest(&cameras), *plain = yoke_manifest(&station);
     REQUIRE(manifest != NULL && plain != NULL, "no Manifest was generated");
-    REQUIRE(strstr(manifest, "  - id: \"camera.video\"\n    max_frame: 4194304\n    family: true\n"
-                             "    instances: 2\n    label: \"image/jpeg\"\n    stops_unwatched: true\n") != NULL,
+    REQUIRE(strstr(manifest,
+                   "  - id: \"camera.video\"\n    max_frame: 4194304\n    family: true\n"
+                   "    instances: 2\n    label: \"image/jpeg\"\n    stops_unwatched: true\n") != NULL,
             "the Manifest is\n%s", manifest);
     REQUIRE(strstr(manifest, "  - id: \"camera.audio\"\n    family: true\ncapabilities:") != NULL,
             "the Manifest is\n%s", manifest);
@@ -1208,8 +1209,8 @@ static void test_an_offer_is_checked_in_the_cores_order_and_sent(void) {
     size_t n = 0;
     yoke_unit *u = open_cameras(&ch);
     REQUIRE(u != NULL, "the unit did not start");
-    REQUIRE(yoke_offer(u, "camera.video", "usb-1-2", NULL, &first, &err) == 0, "the first offer was refused: %s",
-            err.message ? err.message : "");
+    REQUIRE(yoke_offer(u, "camera.video", "usb-1-2", NULL, &first, &err) == 0,
+            "the first offer was refused: %s", err.message ? err.message : "");
     REQUIRE(strcmp(first.stream, "camera.video.usb-1-2") == 0 && strcmp(first.family, "camera.video") == 0 &&
                 strcmp(first.key, "usb-1-2") == 0 && first.max_frame == 4u << 20 &&
                 strcmp(first.label, "image/jpeg") == 0,
@@ -1247,8 +1248,8 @@ static void test_an_offer_is_checked_in_the_cores_order_and_sent(void) {
                 m->stream_offer->label[0] == '\0',
             "the first offer the Core was sent is not usb-1-2 naming nothing more");
     m = session_of(ch, YOKE__PLUGIN__V1__SESSION_MESSAGE__KIND_STREAM_OFFER, &from);
-    REQUIRE(m != NULL && strcmp(m->stream_offer->key, "usb-2") == 0 && m->stream_offer->max_frame == 1u << 20 &&
-                strcmp(m->stream_offer->label, "video/h264") == 0,
+    REQUIRE(m != NULL && strcmp(m->stream_offer->key, "usb-2") == 0 &&
+                m->stream_offer->max_frame == 1u << 20 && strcmp(m->stream_offer->label, "video/h264") == 0,
             "the second offer the Core was sent is not usb-2 with its own");
     n = yoke_offers(u, &all);
     REQUIRE(n == 2 && strcmp(all[0].stream, "camera.video.usb-1-2") == 0 &&
@@ -1274,8 +1275,8 @@ static void test_a_withdrawal_is_sent_and_ends_the_member(void) {
     REQUIRE(u != NULL, "the unit did not start");
     REQUIRE(listen_both(&t), "the case cannot listen");
     REQUIRE(yoke_offer(u, "camera.video", "usb-1", NULL, NULL, &err) == 0, "the offer was refused");
-    activate(ch, "camera.video.usb-1", YOKE__PLUGIN__V1__CONTROL__ACTIVATE__TRANSPORT__TRANSPORT_ORDERED, t.ordered,
-             id);
+    activate(ch, "camera.video.usb-1", YOKE__PLUGIN__V1__CONTROL__ACTIVATE__TRANSPORT__TRANSPORT_ORDERED,
+             t.ordered, id);
     REQUIRE(readable(t.listener, 3000), "the library did not connect to the packet socket");
     t.conn = accept(t.listener, NULL, NULL);
     size_t from = 0;
@@ -1290,15 +1291,18 @@ static void test_a_withdrawal_is_sent_and_ends_the_member(void) {
     REQUIRE(m != NULL && strcmp(m->stream_withdraw->family, "camera.video") == 0 &&
                 strcmp(m->stream_withdraw->key, "usb-1") == 0,
             "the Core was not sent the withdrawal");
-    REQUIRE(yoke_emit(u, "camera.video.usb-1", "late", 4, &err) == -1 && yoke_is_refusal(&err, "stream.inactive"),
+    REQUIRE(yoke_emit(u, "camera.video.usb-1", "late", 4, &err) == -1 &&
+                yoke_is_refusal(&err, "stream.inactive"),
             "an emission on the withdrawn member was not refused stream.inactive");
     yoke_error_clear(&err);
-    REQUIRE(yoke_withdraw(u, "camera.video", "usb-1", &err) == -1 && yoke_is_refusal(&err, "stream.member.unknown"),
+    REQUIRE(yoke_withdraw(u, "camera.video", "usb-1", &err) == -1 &&
+                yoke_is_refusal(&err, "stream.member.unknown"),
             "the second withdrawal was not refused stream.member.unknown");
     n = yoke_offers(u, &all);
     REQUIRE(n == 0, "the unit still offers %zu members", n);
     yoke_error_clear(&err);
-    REQUIRE(yoke_offer(u, "camera.video", "usb-1", NULL, NULL, &err) == 0, "the key could not be offered again");
+    REQUIRE(yoke_offer(u, "camera.video", "usb-1", NULL, NULL, &err) == 0,
+            "the key could not be offered again");
 done:
     yoke_offers_free(all, n);
     yoke_error_clear(&err);
@@ -1333,7 +1337,8 @@ int main(void) {
          test_a_declaration_says_what_it_uses_and_the_secrets_it_rewrites},
         {"yoke-sdk-c:the-plugin-library.22", test_a_question_surfaces_who_asked_its_deadline_and_its_chain},
         {"yoke-sdk-c:the-plugin-library.23", test_a_secret_the_unit_rewrites_is_replaced_in_place},
-        {"yoke-sdk-c:the-plugin-library.24", test_a_family_is_declared_and_the_library_says_it_offers_families},
+        {"yoke-sdk-c:the-plugin-library.24",
+         test_a_family_is_declared_and_the_library_says_it_offers_families},
         {"yoke-sdk-c:the-plugin-library.25", test_an_offer_is_checked_in_the_cores_order_and_sent},
         {"yoke-sdk-c:the-plugin-library.26", test_a_withdrawal_is_sent_and_ends_the_member},
     };
