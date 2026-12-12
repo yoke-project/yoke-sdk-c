@@ -519,7 +519,8 @@ static void test_a_family_is_declared_where_the_suite_names_it_and_offered_and_w
     const yoke_stream *family = NULL;
     setenv("CONFORMANCE_FEATURES", "max_frame,rewrites", 1);
     manifest = yoke_manifest(harness_declaration());
-    REQUIRE(manifest && strstr(manifest, "family") == NULL, "a suite that does not name families is declared one");
+    REQUIRE(manifest && strstr(manifest, "family") == NULL,
+            "a suite that does not name families is declared one");
     setenv("CONFORMANCE_FEATURES", "max_frame,families", 1);
     const yoke_declaration *d = harness_declaration();
     for (const yoke_stream *st = d->streams; st->id; st++) {
@@ -532,7 +533,8 @@ static void test_a_family_is_declared_where_the_suite_names_it_and_offered_and_w
             "a suite naming families is not declared a family of two that stops unwatched");
     bool governed = false;
     for (const yoke_capability *c = d->capabilities; c->name; c++) {
-        governed = governed || (c->governs.kind == YOKE_GOVERNS_STREAM && strcmp(c->governs.id, family->id) == 0);
+        governed =
+            governed || (c->governs.kind == YOKE_GOVERNS_STREAM && strcmp(c->governs.id, family->id) == 0);
     }
     REQUIRE(governed, "no capability governs the family");
     static char *streams[] = {"conformance.fam"};
@@ -559,10 +561,12 @@ static void test_a_family_is_declared_where_the_suite_names_it_and_offered_and_w
         {"{\"type\":\"directive\",\"id\":\"3\",\"verb\":\"offer\",\"args\":{\"family\":\"conformance.fam\","
          "\"key\":\"one\"}}",
          "3", "stream.member.offered"},
-        {"{\"type\":\"directive\",\"id\":\"4\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance.fam\","
+        {"{\"type\":\"directive\",\"id\":\"4\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance."
+         "fam\","
          "\"key\":\"one\"}}",
          "4", NULL},
-        {"{\"type\":\"directive\",\"id\":\"5\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance.fam\","
+        {"{\"type\":\"directive\",\"id\":\"5\",\"verb\":\"withdraw\",\"args\":{\"family\":\"conformance."
+         "fam\","
          "\"key\":\"one\"}}",
          "5", "stream.member.unknown"},
     };
@@ -597,7 +601,8 @@ int main(void) {
         {"yoke-sdk-c:the-harness.10", test_it_declares_a_stream_on_each_transport_each_governed},
         {"yoke-sdk-c:the-harness.11", test_a_question_is_observed_with_who_asked_its_deadline_and_its_chain},
         {"yoke-sdk-c:the-harness.12", test_the_secret_it_rewrites_is_declared_where_the_suite_names_it},
-        {"yoke-sdk-c:the-harness.13", test_a_family_is_declared_where_the_suite_names_it_and_offered_and_withdrawn},
+        {"yoke-sdk-c:the-harness.13",
+         test_a_family_is_declared_where_the_suite_names_it_and_offered_and_withdrawn},
     };
     return check_run(cases, sizeof cases / sizeof *cases);
 }

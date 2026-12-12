@@ -87,8 +87,8 @@ const yoke_declaration *harness_declaration(void) {
         for (const yoke_stream *s = d.streams; s->id; s++) {
             with_family[n++] = *s;
         }
-        with_family[n++] = (yoke_stream){.id = "conformance.fam", .family = true, .instances = 2,
-                                         .stops_unwatched = true};
+        with_family[n++] =
+            (yoke_stream){.id = "conformance.fam", .family = true, .instances = 2, .stops_unwatched = true};
         with_family[n] = (yoke_stream){0};
         n = 0;
         for (const yoke_capability *c = d.capabilities; c->name; c++) {
@@ -314,8 +314,8 @@ static void act(harness *h, const char *verb, json_object *args, yoke_getenv get
         json_object_object_add(result, "value", value);
         return;
     }
-    static const char *const acts[] = {"close", "emit",    "emit-sized", "report-health", "report", "ack",
-                                       "answer", "fail", "rewrite",   "offer",         "withdraw", NULL};
+    static const char *const acts[] = {"close",  "emit", "emit-sized", "report-health", "report",   "ack",
+                                       "answer", "fail", "rewrite",    "offer",         "withdraw", NULL};
     bool known = false;
     for (size_t i = 0; acts[i]; i++) {
         known = known || strcmp(verb, acts[i]) == 0;
